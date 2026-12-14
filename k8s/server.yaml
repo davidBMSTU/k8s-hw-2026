@@ -1,0 +1,38 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: lab-server
+spec:
+  type: NodePort
+  selector:
+    app: lab-server
+  ports:
+    - port: 8000
+      nodePort: 7272
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: lab-server
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: lab-server
+  template:
+    metadata:
+      labels:
+        app: lab-server
+    spec:
+      containers:
+        - name: lab-server
+          image: localhost:5000/lab-server:1.0
+          env:
+            - name: MINIO_HOST
+              value: minio:9000
+            - name: MINIO_USER
+              value: minio
+            - name: MINIO_PASSWORD
+              value: minio12345
+          ports:
+            - containerPort: 8000
