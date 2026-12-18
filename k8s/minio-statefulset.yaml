@@ -1,0 +1,45 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: minio
+spec:
+  replicas: 1
+  serviceName: minio
+  selector:
+    matchLabels:
+      app: minio
+
+  volumeClaimTemplates:
+  - metadata:
+      name: image-data
+    spec:
+      storageClassName: local-path
+      accessModes:
+      - ReadWriteOnce
+      resources:
+        requests:
+          storage: 1Gi
+
+  template:
+    metadata:
+      labels:
+        app: minio
+    spec:
+      containers:
+      - name: minio
+        image: ghcr.io/coollabsio/minio:latest
+        imagePullPolicy: IfNotPresent
+        args: ["server", "/storage", "--console-address", ":9001"]
+        env:
+        - name: MINIO_ROOT_USER
+          value: admin
+        - name: MINIO_ROOT_PASSWORD
+          value: admin123
+        volumeMounts:
+        - name: image-data
+          mountPath: /storage
+        ports:
+        - containerPort: 9000
+          name: api
+        - containerPort: 9001
+          name: console

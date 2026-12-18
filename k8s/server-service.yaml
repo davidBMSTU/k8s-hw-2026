@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: image-storage
+spec:
+  selector:
+    app: image-storage
+  type: NodePort
+  ports:
+  - nodePort: 7272
+    port: 8080
+    targetPort: http
