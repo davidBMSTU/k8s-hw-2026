@@ -1,0 +1,32 @@
+name: p03-webserver
+services:
+  minio:
+    image: pgsty/silo:RELEASE.2026-08-06T00-00-00Z
+    command: server /data --console-address :9001
+    environment:
+      MINIO_ROOT_USER: localadmin
+      MINIO_ROOT_PASSWORD: localpassword
+    ports:
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
+    volumes:
+      - minio-data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+  server:
+    build: .
+    image: p03-webserver:local
+    environment:
+      MINIO_ENDPOINT: minio:9000
+      MINIO_ACCESS_KEY: localadmin
+      MINIO_SECRET_KEY: localpassword
+    ports:
+      - "127.0.0.1:7272:8000"
+    depends_on:
+      minio:
+        condition: service_healthy
+volumes:
+  minio-data:
