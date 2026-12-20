@@ -10,7 +10,10 @@ fi
 
 docker build -t "$image" server_image
 docker push "$image"
-sudo k3s ctr -n k8s.io images pull --plain-http "$image"
+runtime=$(kubectl get nodes -o jsonpath='{.items[0].status.nodeInfo.containerRuntimeVersion}')
+if [[ "$runtime" == containerd://* ]]; then
+    sudo k3s ctr -n k8s.io images pull --plain-http "$image"
+fi
 
 if ! kubectl get secret notes-minio-login >/dev/null 2>&1; then
     kubectl create secret generic notes-minio-login \
