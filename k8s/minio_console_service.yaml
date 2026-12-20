@@ -1,0 +1,14 @@
+# NodePort Service для доступа к веб-консоли MinIO снаружи
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: minio-console
+spec:
+  type: NodePort
+  selector:
+    app: minio
+  ports:
+    - port: 9001
+      targetPort: 9001
+      nodePort: 30901
