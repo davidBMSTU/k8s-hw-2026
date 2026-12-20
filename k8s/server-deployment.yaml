@@ -21,7 +21,7 @@ spec:
               containerPort: 8080
           env:
             - name: MINIO_ENDPOINT
-              value: minio:9000
+              value: "$(MINIO_API_SERVICE_HOST):9000"
             - name: MINIO_BUCKET
               value: lab-files
             - name: MINIO_ACCESS_KEY
