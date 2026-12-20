@@ -50,3 +50,11 @@
 3. **Покажите данные на узле.** Выполните `ls` для каталога, который Local Path Provisioner выделил под том MinIO.
 4. **Удалите Pod MinIO.** `kubectl delete pod`, затем с помощью `kubectl get pods` убедитесь, что MinIO снова готов к работе.
 5. **Проверьте сохранность файла.** Выполните `./read.sh <filename>` и сравните скачанный файл с исходным, например командой `cmp` или по контрольным суммам.
+
+## Конспекты
+
+На одном Linux-узле с Docker и K3s выполните `./create.sh`. Нужны доступ к Docker, настроенный kubectl и curl версии 7.87 или новее.
+
+`./write.sh ./lecture.txt` загружает конспект в бакет `notes`. Имя объекта совпадает с именем файла. После `./stop_minio.sh` скачайте его командой `./read.sh lecture.txt`. Результат появится в `downloads/lecture.txt`.
+
+Для входа в консоль выполните `kubectl port-forward svc/minio 9001:9001` и откройте http://localhost:9001. Логин `student`. Пароль можно посмотреть командой `kubectl get secret notes-minio-login -o jsonpath='{.data.MINIO_ROOT_PASSWORD}' | base64 -d`.
