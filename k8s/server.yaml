@@ -1,0 +1,42 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: notes-server
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: notes-server
+  template:
+    metadata:
+      labels:
+        app: notes-server
+    spec:
+      containers:
+        - name: notes-api
+          image: localhost:5000/study-notes-server:v1
+          imagePullPolicy: Always
+          env:
+            - name: MINIO_HOST
+              value: "minio-svc:9000"
+            - name: MINIO_USER
+              value: "adminuser"
+            - name: MINIO_PASS
+              value: "adminpass123"
+            - name: VAULT_BUCKET
+              value: "study-notes-vault"
+          ports:
+            - containerPort: 8080
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: notes-server-svc
+spec:
+  type: NodePort
+  selector:
+    app: notes-server
+  ports:
+    - port: 80
+      targetPort: 8080
+      nodePort: 7272
