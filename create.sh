@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+set -e
+cd "$(dirname "$0")"
+
+image=localhost:5000/notes-server:1
+if ! curl -fsS http://localhost:5000/v2/ >/dev/null 2>&1; then
+    docker start notes-registry 2>/dev/null || docker run -d --name notes-registry -p 127.0.0.1:5000:5000 registry:2
+    curl -fsS --retry 15 --retry-connrefused http://localhost:5000/v2/ >/dev/null
+fi
+
+docker build -t "$image" server_image
+docker push "$image"
+runtime=$(kubectl get nodes -o jsonpath='{.items[0].status.nodeInfo.containerRuntimeVersion}')
+if [[ "$runtime" == containerd://* ]]; then
+    sudo k3s ctr -n k8s.io images pull --plain-http "$image"
+fi
+
+if ! kubectl get secret notes-minio-login >/dev/null 2>&1; then
+    kubectl create secret generic notes-minio-login \
+        --from-literal=MINIO_ROOT_USER=student \
+        --from-literal=MINIO_ROOT_PASSWORD="$(openssl rand -hex 16)"
+fi
+
+kubectl apply -f k8s/minio-service.yaml
+kubectl apply -f k8s/minio.yaml
+kubectl rollout status statefulset/minio --timeout=5m
+kubectl apply -f k8s/pod.yaml
+kubectl apply -f k8s/notes-service.yaml
+kubectl rollout restart deployment/notes
+kubectl rollout status deployment/notes --timeout=3m

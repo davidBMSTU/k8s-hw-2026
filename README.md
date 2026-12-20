@@ -50,3 +50,58 @@
 3. **Покажите данные на узле.** Выполните `ls` для каталога, который Local Path Provisioner выделил под том MinIO.
 4. **Удалите Pod MinIO.** `kubectl delete pod`, затем с помощью `kubectl get pods` убедитесь, что MinIO снова готов к работе.
 5. **Проверьте сохранность файла.** Выполните `./read.sh <filename>` и сравните скачанный файл с исходным, например командой `cmp` или по контрольным суммам.
+
+## конспекты
+
+сделал сервер для хранения конспектов. для запуска нужен linux с docker и k3s, настроенный kubectl и curl от версии 7.87.
+
+для порта 7272 нужно добавить в настройки k3s (`/etc/rancher/k3s/config.yaml`)
+
+```yaml
+service-node-port-range: "7000-32767"
+```
+
+после этого перезапустить k3s через `sudo systemctl restart k3s` и запустить `./create.sh`.
+
+через `./write.sh ./lecture.txt` можно загрузить конспект в minio. файлы лежат в бакете notes под своими именами. после `./stop_minio.sh` можно скачать файл обратно через `./read.sh lecture.txt`. скачанный файл будет в папке downloads. сервер читает файл целиком в память при скачивании.
+
+для входа в minio я использовал `kubectl port-forward svc/minio 9001:9001`. дальше нужно открыть http://localhost:9001, логин student. пароль можно посмотреть так
+
+```bash
+kubectl get secret notes-minio-login -o jsonpath='{.data.MINIO_ROOT_PASSWORD}' | base64 -d
+```
+
+образ minio из публичного зеркала `mttjsc/minio`, версия RELEASE.2025-04-22T22-12-26Z закреплена по digest.
+
+проверка была через GitHub Actions и потом вручную на макбуке через colima. скриншоты ручной проверки в папке screenshots. сервер доступен на localhost:7272 через NodePort.
+
+### проверка
+
+сначала собрать образ и запустить registry, создать secret командами из начала create.sh. дальше выполнить по очереди
+
+```bash
+kubectl apply -f k8s/minio-service.yaml
+kubectl apply -f k8s/minio.yaml
+kubectl rollout status statefulset/minio
+kubectl apply -f k8s/pod.yaml
+kubectl apply -f k8s/notes-service.yaml
+kubectl rollout status deployment/notes
+kubectl get pods
+
+echo "Конспект лекции" > lecture.txt
+./write.sh lecture.txt
+
+pv=$(kubectl get pvc data-minio-0 -o jsonpath='{.spec.volumeName}')
+dir=$(kubectl get pv "$pv" -o jsonpath='{.spec.hostPath.path}{.spec.local.path}')
+sudo ls "$dir/notes"
+
+kubectl delete pod minio-0
+kubectl rollout status statefulset/minio
+kubectl wait --for=condition=Ready pod/minio-0 --timeout=3m
+kubectl get pods
+
+./read.sh lecture.txt
+cmp lecture.txt downloads/lecture.txt
+```
+
+если файлы совпали то `cmp` ничего не выведет.
