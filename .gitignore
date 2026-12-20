@@ -1,0 +1,7 @@
+.kubeconfig*
+.minio.env
+.DS_Store
+/downloads/
+/report.txt
+/server_image/reports
+/cloud-hw.zip
