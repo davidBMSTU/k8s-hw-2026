@@ -51,29 +51,33 @@
 4. **Удалите Pod MinIO.** `kubectl delete pod`, затем с помощью `kubectl get pods` убедитесь, что MinIO снова готов к работе.
 5. **Проверьте сохранность файла.** Выполните `./read.sh <filename>` и сравните скачанный файл с исходным, например командой `cmp` или по контрольным суммам.
 
-## Конспекты
+## конспекты
 
-На Linux с Docker и K3s выполните `./create.sh`. Нужны доступ к Docker, настроенный kubectl и curl версии 7.87 или новее.
+сделал сервер для хранения конспектов. для запуска нужен linux с docker и k3s, настроенный kubectl и curl от версии 7.87.
 
-Для NodePort 7272 нужно расширить стандартный диапазон портов K3s. В `/etc/rancher/k3s/config.yaml` добавить
+для порта 7272 нужно добавить в настройки k3s (`/etc/rancher/k3s/config.yaml`)
 
 ```yaml
 service-node-port-range: "7000-32767"
 ```
 
-Перезапустить K3s командой `sudo systemctl restart k3s`.
+после этого перезапустить k3s через `sudo systemctl restart k3s` и запустить `./create.sh`.
 
-`./write.sh ./lecture.txt` загружает конспект в бакет `notes`. Имя объекта совпадает с именем файла. После `./stop_minio.sh` скачайте его командой `./read.sh lecture.txt`. Результат появится в `downloads/lecture.txt`. При скачивании сервер читает файл целиком в память, поэтому приложение рассчитано на обычные учебные конспекты.
+через `./write.sh ./lecture.txt` можно загрузить конспект в minio. файлы лежат в бакете notes под своими именами. после `./stop_minio.sh` можно скачать файл обратно через `./read.sh lecture.txt`. скачанный файл будет в папке downloads. сервер читает файл целиком в память при скачивании.
 
-Для входа в консоль выполните `kubectl port-forward svc/minio 9001:9001` и откройте http://localhost:9001. Логин `student`. Пароль можно посмотреть командой `kubectl get secret notes-minio-login -o jsonpath='{.data.MINIO_ROOT_PASSWORD}' | base64 -d`.
+для входа в minio я использовал `kubectl port-forward svc/minio 9001:9001`. дальше нужно открыть http://localhost:9001, логин student. пароль можно посмотреть так
 
-Образ MinIO взят из публичного зеркала `mttjsc/minio`. В манифесте закреплён digest версии `RELEASE.2025-04-22T22-12-26Z`.
+```bash
+kubectl get secret notes-minio-login -o jsonpath='{.data.MINIO_ROOT_PASSWORD}' | base64 -d
+```
 
-Проверка проводилась через GitHub Actions, затем вручную на MacBook в Colima с K3s. В папке screenshots находятся скриншоты ручной проверки. Запросы к серверу идут через NodePort 7272.
+образ minio из публичного зеркала `mttjsc/minio`, версия RELEASE.2025-04-22T22-12-26Z закреплена по digest.
 
-### Проверка
+проверка была через GitHub Actions и потом вручную на макбуке через colima. скриншоты ручной проверки в папке screenshots. сервер доступен на localhost:7272 через NodePort.
 
-Для проверки вручную сначала нужно собрать образ, запустить registry и создать secret командами из начала `create.sh`. Затем по очереди выполнить
+### проверка
+
+сначала собрать образ и запустить registry, создать secret командами из начала create.sh. дальше выполнить по очереди
 
 ```bash
 kubectl apply -f k8s/minio-service.yaml
@@ -100,4 +104,4 @@ kubectl get pods
 cmp lecture.txt downloads/lecture.txt
 ```
 
-Команда `cmp` ничего не выводит, если файлы совпадают.
+если файлы совпали то `cmp` ничего не выведет.
