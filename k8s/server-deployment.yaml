@@ -1,0 +1,39 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: file-server
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: file-server
+  template:
+    metadata:
+      labels:
+        app: file-server
+    spec:
+      containers:
+        - name: file-server
+          image: 127.0.0.1:5000/k8s-hw-server:dev
+          imagePullPolicy: Always
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: MINIO_ENDPOINT
+              value: "$(MINIO_API_SERVICE_HOST):9000"
+            - name: MINIO_BUCKET
+              value: lab-files
+            - name: MINIO_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: lab-minio-auth
+                  key: root-user
+            - name: MINIO_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: lab-minio-auth
+                  key: root-password
+          readinessProbe:
+            tcpSocket:
+              port: http
