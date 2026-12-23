@@ -18,6 +18,9 @@ spec:
         - name: api
           image: localhost:5000/notes-api:latest
           imagePullPolicy: Always
+          env:
+            - name: MINIO_ENDPOINT
+              value: "$(MINIO_API_SERVICE_HOST):9000"
           envFrom:
             - secretRef:
                 name: minio-login
